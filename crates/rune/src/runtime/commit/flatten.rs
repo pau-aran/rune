@@ -329,6 +329,7 @@ fn needs_node_cold(c: &crate::el::ElCold, meta: &ColdMeta) -> bool {
         || c.lead.is_some() || c.glide.is_some() || c.material.is_some() || c.native_view.is_some()
         || c.help_cut || c.help_cut_target.is_some() || c.help_cut_rest != 0 || c.help_side.is_some() || c.help_delay.is_some() || c.help_anchor.is_some() || c.help_open || !c.data.is_empty()
         || c.trailing_space_on_double_click.is_some()
+        || c.retained_layer.is_some()
         || c.scroll_axes != crate::el::ScrollAxes::Y
         || c.scroll_edges != crate::el::ScrollEdges::default()
         || c.a11y != crate::el::A11y::default();
@@ -353,6 +354,7 @@ fn node_cold_meta_only(meta: ColdMeta) -> NodeCold {
         material: None, native_view: None, help: None, help_icons: Vec::new(), help_cut: false, help_cut_target: None, help_cut_rest: 0, help_side: None, help_delay: None, help_anchor: None, help_open: false, data: Vec::new(),
         trailing_space_on_double_click: None,
         memo: meta.memo,
+        retained_layer: None,
         #[cfg(debug_assertions)]
         scroll_source: None,
     }
@@ -400,6 +402,7 @@ macro_rules! node_cold_from {
             data: take_field!($mode, $c.data),
             trailing_space_on_double_click: $c.trailing_space_on_double_click,
             memo: $m.memo,
+            retained_layer: take_field!($mode, $c.retained_layer),
             #[cfg(debug_assertions)]
             scroll_source: $c.scroll_source,
         }

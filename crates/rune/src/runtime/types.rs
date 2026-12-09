@@ -124,6 +124,8 @@ pub(crate) struct NodeCold {
     pub(in crate::runtime) trailing_space_on_double_click: Option<bool>,
     /// Public `memo` / `region` `(path, version)` identity stamped on a memo root node.
     pub(super) memo: Option<(Rc<str>, u64)>,
+    /// Opt-in Phase 1 independently presented retained 2D layer spec (`El::retained_layer`).
+    pub(crate) retained_layer: Option<Box<crate::present::RetainedLayerSpec>>,
     #[cfg(debug_assertions)]
     pub(super) scroll_source: Option<&'static std::panic::Location<'static>>,
 }
@@ -182,6 +184,7 @@ impl crate::cold::Empty for NodeCold {
         data: Vec::new(),
         trailing_space_on_double_click: None,
         memo: None,
+        retained_layer: None,
         #[cfg(debug_assertions)]
         scroll_source: None,
     };

@@ -584,6 +584,7 @@ impl RuntimeCore {
             && !ran_layout && !read_moved && !spell_marked && !live_woke && !live_pending
             && !live_animating && !live_size.relaid_out && !self.settled && self.commit.commits == commits0;
         let mut animating = self.step_motion(app, dt, instant_scroll) || live_animating || live_size.layout_reads_moved;
+        if self.paint.has_presenter() { animating |= self.step_retained_present_after_motion(); }
         self.paint.fast.frame_quiet = false;
         if self.deliver_popup_menu_fallback_after_paint(app, &mut tx, Some(&mut end_of_frame)) {
             animating |= self.step_motion(app, 0.0, true);
@@ -613,7 +614,7 @@ impl RuntimeCore {
         #[cfg(debug_assertions)]
         if !self.paint.is_snapshot() {
             let clear = self.clear_color();
-            let opaque = !self.surfaces.is_empty() || !self.paint.materials().is_empty() || self.paint.videos_active() || self.paint.animated_icons() || self.paint.shader_clocks_active();
+            let opaque = !self.surfaces.is_empty() || !self.paint.materials().is_empty() || self.paint.videos_active() || self.paint.animated_icons() || self.paint.shader_clocks_active() || self.paint.has_active_retained_layers();
             let title = self.host.window_title.current();
             self.frame.idle_frame_ends(self.clock, self.animating, clear, self.viewport, self.env.scale, self.paint.srgb_blend(), self.transparent, self.images.copies, &self.instances, opaque, title);
         }

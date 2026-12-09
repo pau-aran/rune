@@ -164,6 +164,8 @@ pub(crate) struct PaintState {
     pub(super) icon_aprons: Vec<[u32; 3]>,
     /// Retained state for in-place `El::shape_with_rev` splicing and quiet idle-paint skipping.
     pub(in crate::runtime) fast: super::content::shape_patch::PaintFastState,
+    /// Strictly lazy per-window independent presentation bridge (`None` when unused: 0 allocs/threads).
+    pub(crate) present: Option<Box<crate::present::PresentBridge>>,
     /// Still texts that copied their quads, for tests.
     #[cfg(test)]
     pub(super) quads_copied: u64,
@@ -258,6 +260,7 @@ impl PaintState {
             paint_rank: None,
             icon_aprons: Vec::new(),
             fast: super::content::shape_patch::PaintFastState::default(),
+            present: None,
             #[cfg(test)]
             quads_copied: 0,
         }
@@ -266,6 +269,7 @@ impl PaintState {
     #[inline]
     pub(in crate::runtime) fn rest(&mut self, live_nodes: usize, live_inst: usize, idle_rest: bool, tree: &types::TreeState) {
         paint_keep::rest_paint_state(self, live_nodes, live_inst, idle_rest, tree);
+        if self.present.as_mut().is_some_and(|p| p.rest(idle_rest)) { self.present = None; }
     }
 
 

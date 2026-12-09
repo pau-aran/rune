@@ -29,6 +29,7 @@ pub(in crate::window) mod gpu_loss;
 mod init;
 pub(in crate::window) mod inspect;
 pub(in crate::window) mod lifecycle;
+pub(in crate::window) mod present;
 pub(in crate::window) mod render;
 pub(in crate::window) mod shared;
 pub(in crate::window) mod shell_requests;

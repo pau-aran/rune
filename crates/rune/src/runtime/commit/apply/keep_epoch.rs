@@ -499,6 +499,7 @@ fn same_node_cold(a: &crate::cold::Cold<NodeCold>, b: &crate::cold::Cold<NodeCol
         growth, glide, a11y, pixel_aspect, aspect_fit, material, native_view, help, help_icons, help_cut,
         help_cut_target, help_cut_rest, help_side, help_delay, help_anchor, help_open, data, trailing_space_on_double_click,
         memo: _,
+        retained_layer,
         #[cfg(debug_assertions)]
         scroll_source: _,
     } = &**b;
@@ -562,6 +563,11 @@ fn same_node_cold(a: &crate::cold::Cold<NodeCold>, b: &crate::cold::Cold<NodeCol
         && a.data.len() == data.len()
         && a.data.iter().zip(data).all(|(x, y)| std::sync::Arc::ptr_eq(x, y))
         && a.trailing_space_on_double_click == *trailing_space_on_double_click
+        && match (&a.retained_layer, retained_layer) {
+            (Some(x), Some(y)) => x.same_bits(y),
+            (None, None) => true,
+            _ => false,
+        }
 }
 
 fn same_node(
