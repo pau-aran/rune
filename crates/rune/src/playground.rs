@@ -59,6 +59,8 @@ pub(crate) use testing::stage_element;
 use time::StageTime;
 use tree::Row;
 
+type PlaygroundPalette<S> = fn(&S, &Cx<S>, bool) -> Theme;
+
 /// A storybook for one window, given to [`App::playground`](crate::App::playground):
 ///
 /// ```
@@ -135,6 +137,7 @@ pub struct Playground<S: 'static> {
     variants: Vec<(&'static str, &'static str, Variant<S>)>,
     typing: Option<fn(&S) -> bool>,
     dark: Option<fn(&S) -> bool>,
+    palette: Option<PlaygroundPalette<S>>,
     folds: Folds,
     widths: Widths,
     group_order: Vec<&'static str>,
@@ -165,6 +168,7 @@ impl<S: 'static> Playground<S> {
             variants: Vec::new(),
             typing: None,
             dark: None,
+            palette: None,
             folds: Folds::default(),
             widths: Widths::default(),
             group_order: Vec::new(),
@@ -274,6 +278,14 @@ impl<S: 'static> Playground<S> {
     /// light and dark setting. By default, the system's.
     pub fn dark(mut self, dark: fn(&S) -> bool) -> Self {
         self.dark = Some(dark);
+        self
+    }
+
+    /// Supplies the playground palette from the real app state. The last argument is the dark
+    /// flag for the chrome or the stage backdrop; the story can override its backdrop's scheme.
+    /// Without a callback, both use Rune's default tokens.
+    pub fn chrome_palette(mut self, palette: fn(&S, &Cx<S>, bool) -> Theme) -> Self {
+        self.palette = Some(palette);
         self
     }
 

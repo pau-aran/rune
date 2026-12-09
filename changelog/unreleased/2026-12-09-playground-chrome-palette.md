@@ -1,0 +1,1 @@
+- `Playground::chrome_palette` lets an app theme the launcher bar, story list, controls, and stage backdrop from its active palette instead of Rune's default colors.

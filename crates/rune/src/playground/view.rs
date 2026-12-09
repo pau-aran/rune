@@ -20,17 +20,21 @@ impl<S: 'static> Live<S> {
     /// Reached through `Live::view`.
     pub(super) fn compose(&self, app: &S, view: fn(&S, &mut Cx<S>) -> El, cx: &mut Cx<S>, viewport: (f32, f32)) -> El {
         let dark = self.app_dark(app, cx.system_dark());
+        let palette = |cx: &Cx<S>, dark| self.stage.palette.map_or_else(|| tok::theme(dark), |f| f(app, cx, dark));
         if !self.core.open {
             if !self.core.bar { return call(view, app, cx); }
             let root = call(view, app, cx);
-            return self.core.closed_view(root, dark, viewport);
+            return self.core.closed_view(root, palette(cx, dark), viewport);
         }
         let env = self.core.stage_env(cx.env(), dark);
         let stage_size = self.core.stage_size(viewport);
         let content = self.stage_content(app, view, cx, env, stage_size);
         let side_slot = self.side_slot(app, cx);
         cx.time_scale(self.core.time.composed_scale());
+        let window_palette = palette(cx, dark);
         let chrome = Chrome {
+            palette: window_palette,
+            stage_palette: if env.system_dark == dark { window_palette } else { palette(cx, env.system_dark) },
             accent: cx.accent(),
             focus_color: cx.focus_color(),
             titlebar_inset: cx.titlebar_inset(),
@@ -98,6 +102,8 @@ impl<S: 'static> Live<S> {
 /// Window chrome metrics read from `Cx` for building the non-generic playground UI.
 #[derive(Clone, Copy)]
 pub(super) struct Chrome {
+    palette: Theme,
+    stage_palette: Theme,
     accent: Color,
     focus_color: Color,
     titlebar_inset: f32,
@@ -105,8 +111,7 @@ pub(super) struct Chrome {
 }
 
 impl LiveCore {
-    pub(super) fn closed_view(&self, root: El, dark: bool, viewport: (f32, f32)) -> El {
-        let t = tok::theme(dark);
+    pub(super) fn closed_view(&self, root: El, t: Theme, viewport: (f32, f32)) -> El {
         // Laid out as the root of a window BAR shorter, as the runtime sizes a root. The
         // runtime finds the root's handlers on it here (`Runtime::app_root`).
         col().key("playground-closed").w(viewport.0).h(viewport.1)
@@ -150,10 +155,10 @@ impl LiveCore {
     }
 
     pub(super) fn open_view(&self, content: Option<El>, side_slot: Option<El>, chrome: Chrome, dark: bool, viewport: (f32, f32)) -> El {
-        let t = tok::theme(dark);
+        let t = chrome.palette;
         let (sidebar_w, side_w) = self.widths(viewport.0);
         let stage_w = (viewport.0 - sidebar_w - side_w - 2.0).max(0.0);
-        let stage = self.stage_frame(content, (stage_w, viewport.1), t, dark);
+        let stage = self.stage_frame(content, (stage_w, viewport.1), t, chrome.stage_palette);
         let stage = match self.region() {
             // The stage has no selection to colour, so a ring inside its edge shows it has the
             // keyboard. It takes no input, so presses reach the story under it.
@@ -307,13 +312,11 @@ impl LiveCore {
         parts.into_iter().flatten().collect::<Vec<_>>().join("\u{a0}· ")
     }
 
-    fn stage_frame(&self, content: Option<El>, area: (f32, f32), t: Theme, dark: bool) -> El {
-        let stage_dark = self.dark.unwrap_or(dark);
+    fn stage_frame(&self, content: Option<El>, area: (f32, f32), t: Theme, inner: Theme) -> El {
         let frame = self.frame();
         let preset = self.size.checked_sub(1).and_then(|i| self.sizes.get(i)).map(|(_, size)| *size);
         let layout = self.layout();
         let (w, h) = if layout == Stage::Fill { area } else { frame.or(preset).unwrap_or(area) };
-        let inner = tok::theme(stage_dark);
         let content = content.unwrap_or_else(|| {
             col().center().child(text("Add scenes to AppSpec::scenes, or stories to the playground").font(type_::BODY).color(inner.text_secondary))
         });
